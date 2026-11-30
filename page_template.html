@@ -160,6 +160,7 @@ section.block{margin-bottom:34px}
 .unit-wrap input{padding-right:38px}
 .unit-wrap .unit{position:absolute;right:12px;top:12px;font-size:12px;color:var(--muted)}
 .field-hint{font-size:10.5px;color:var(--muted);line-height:1.3;min-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field-hint.warn{color:#b45309;font-weight:700;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
 .calc-out{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}
 .cres{border-radius:12px;padding:16px 18px;border:1px solid var(--border);background:linear-gradient(135deg,#fff8e6,#fffdf7)}
 html.dark .cres{background:#241f12;border-color:#3a331c}
@@ -374,6 +375,7 @@ html.dark .cres{background:#241f12;border-color:#3a331c}
         <div class="field field-sm">
           <label for="rSpeed">骑行速度（15–100）</label>
           <div class="unit-wrap"><input id="rSpeed" type="number" inputmode="decimal" value="45" min="15" max="100" step="1"><span class="unit">km/h</span></div>
+          <div class="field-hint" id="rSpeedWarn"></div>
         </div>
       </div>
 
@@ -628,6 +630,9 @@ var RANGE_CLASS = {
 };
 
 // 工况系数只跟速度走：25km/h 及以下 = 1.45（起步刹车最费），速度越快越接近 1
+var CLASS_TOPSPEED = { '国标': 25, '电轻摩': 45, '电摩': 70, '高速': 100, '三轮': 40 };
+var CUR_TOPSPEED = 0;   // 选了有极速数据的车型就覆盖默认值
+
 function cityFactor(v){
   var base = 0.45;
   var vv = Math.max(v, 25);
@@ -767,10 +772,12 @@ function initRange(){
       var name = (v._brand.split('_')[0] + ' ' + v.型号).toLowerCase();
       if (name === q || v.型号.toLowerCase() === q){
         if (v.电机_额定功率_W){
+          CUR_TOPSPEED = 0;
           return applyPower(v.电机_额定功率_W, '车型库：' + v.电机_额定功率_W + 'W', '');
         }
         for (var pz = 0; pz < POWER_DB.length; pz++){
           if ((POWER_DB[pz][0] + ' ' + POWER_DB[pz][1]).toLowerCase() === q){
+            CUR_TOPSPEED = POWER_DB[pz][4] || 0;
             return applyPower(POWER_DB[pz][2],
               '电摩之家：' + POWER_DB[pz][2] + 'W' + (POWER_DB[pz][3] ? ' · ' + POWER_DB[pz][3] + 'kg' : ''), '');
           }
@@ -781,6 +788,7 @@ function initRange(){
           if (nb && (nb.indexOf(nq) === 0 || nq.indexOf(nb) === 0)) cands.push(POWER_DB[cc]);
         }
         if (cands.length === 1){
+          CUR_TOPSPEED = cands[0][4] || 0;
           return applyPower(cands[0][2], '近似匹配：' + cands[0][1] + ' · ' + cands[0][2] + 'W', '#b45309');
         }
         document.getElementById('rPower').value = '';
@@ -803,6 +811,7 @@ function initRange(){
   });
 
   document.getElementById('rPower').addEventListener('input', function(){
+    CUR_TOPSPEED = 0;
     if (this.value){
       document.getElementById('rPowerHint').textContent = '手动填写';
       document.getElementById('rPowerHint').style.color = 'var(--muted)';
@@ -846,6 +855,18 @@ function calcRange(){
   if (speed < 15 || speed > 100){
     clearRange('骑行速度请填 15–100 km/h 之间');
     return;
+  }
+
+  // 超速提示：填的速度超过车型极速时提示（不拦输入）
+  var clsNow = rangeClass(b, power);
+  var top = CUR_TOPSPEED || CLASS_TOPSPEED[clsNow] || 100;
+  var warnEl = document.getElementById('rSpeedWarn');
+  if (speed > top){
+    warnEl.textContent = '超出车型极速（约 ' + top + 'km/h），仍按 ' + speed + ' 算，仅供参考';
+    warnEl.className = 'field-hint warn';
+  } else {
+    warnEl.textContent = '';
+    warnEl.className = 'field-hint';
   }
 
   var r = estimateRange(b, power, speed);
