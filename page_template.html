@@ -388,8 +388,7 @@ html.dark .cres{background:#241f12;border-color:#3a331c}
       </div>
 
       <div class="cwarn">实际骑行里程会受温度、路况、车况、载重、速度影响。</div>
-      <div class="cnote">算法：可用电量（Wh×92%×99%）÷ 每公里耗电（滚阻 + 风阻，除 85% 传动效率，再加辅助功耗，最后乘工况系数），<b>结果已统一下调 5%</b> 作为保守余量。<br>
-        已用实测校准：九号 M3 95c MAX 装 7670LFP（4608Wh），载重 85kg、均速 45km/h 实跑 144.4km；模型含 5% 折减后给 136km。</div>
+      <div class="cnote">算法：可用电量（Wh×92%×99%）÷ 每公里耗电（滚阻 + 风阻，除 85% 传动效率，再加辅助功耗，乘工况系数），<b>结果已统一下调 5%</b>。<br>工况系数只跟车速有关（25km/h 及以下 1.45，速度越快越接近 1），不按车型规模区分——所以同样的电池、同样的速度，车越轻跑得越远。<br>已用实测校准：九号 M3 95c MAX 装 7670LFP 实跑 144.4km（45km/h、载重 85kg），模型同条件 142km，含 5% 折减后显示 135km。</div>
     </div>
   </section>
 
@@ -621,12 +620,19 @@ var fitCount = {};
 
 /* ===== 续航估算（物理模型 + 保守修正） ===== */
 var RANGE_CLASS = {
-  '国标':   { m: 125, cda: 0.55, crr: 0.018, aux: 10, k: 1.45, ptyp: 400 },
-  '电轻摩': { m: 160, cda: 0.60, crr: 0.018, aux: 12, k: 1.20, ptyp: 800 },
-  '电摩':   { m: 185, cda: 0.55, crr: 0.016, aux: 14, k: 1.02, ptyp: 1500 },
-  '高速':   { m: 195, cda: 0.63, crr: 0.015, aux: 15, k: 1.00, ptyp: 3000 },
-  '三轮':   { m: 375, cda: 0.95, crr: 0.016, aux: 20, k: 1.25, ptyp: 1200 }
+  '国标':   { m: 125, cda: 0.52, crr: 0.018, aux: 10, ptyp: 400 },
+  '电轻摩': { m: 160, cda: 0.55, crr: 0.018, aux: 12, ptyp: 800 },
+  '电摩':   { m: 185, cda: 0.60, crr: 0.016, aux: 14, ptyp: 1500 },
+  '高速':   { m: 195, cda: 0.63, crr: 0.015, aux: 15, ptyp: 3000 },
+  '三轮':   { m: 375, cda: 0.95, crr: 0.016, aux: 20, ptyp: 1200 }
 };
+
+// 工况系数只跟速度走：25km/h 及以下 = 1.45（起步刹车最费），速度越快越接近 1
+function cityFactor(v){
+  var base = 0.45;
+  var vv = Math.max(v, 25);
+  return 1 + base * Math.pow(25 / vv, 6);
+}
 var DOD = 0.92;        // 可用放电深度（按标称 92% 计）
 var PACK = 0.99;       // 一致性/线束损耗
 var ETA = 0.85;        // 控制器+电机效率
@@ -684,7 +690,8 @@ function estimateRange(b, power, speedKmh){
   var eta = ETA * loadFactor(load);
 
   var pTotal = pShaft / eta + p.aux;
-  var whkm = pTotal / v * p.k;
+  var kf = cityFactor(v);
+  var whkm = pTotal / v * kf;
 
   var whNom = b.实测电量_Wh || b.电量_Wh;
   var eUse = whNom * DOD * PACK;
@@ -693,7 +700,7 @@ function estimateRange(b, power, speedKmh){
   return {
     cls: cls, m: m, v: v, whkm: whkm, eUse: eUse, range: range,
     lo: range / 1.12, hi: range / 0.95,
-    pRoll: pRoll, pAero: pAero, eta: eta, load: load, power: pRated
+    pRoll: pRoll, pAero: pAero, eta: eta, load: load, power: pRated, kf: kf
   };
 }
 
