@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="奔虎电池匹配">
 <meta name="theme-color" content="#f7f7f8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self' data:; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
 <link rel="manifest" href="manifest.json">
 <title>奔虎锂电 · 产品展示与车型电池智能匹配</title>
 <style>
@@ -1033,8 +1036,8 @@ function productCardHTML(b, idx){
     : '<div class="ph"><div class="ph-eng">BENGHU LFP</div><div class="ph-model">' + b.展示名 + '</div><div class="ph-dims">' + b.电压_V + 'V · ' + b.电量_Wh + 'Wh · ' + b.长_mm + '×' + b.宽_mm + '×' + b.高_mm + 'mm</div><div class="ph-note">📷 产品图待补充</div></div>';
   var statusTag = b.上市状态 ? '<span class="pstatus">' + b.上市状态 + '</span>' : '';
   var pdfs = '';
-  if (b.规格书) pdfs += '<a class="plink" href="' + b.规格书 + '" target="_blank" onclick="event.stopPropagation()">📄 规格书</a>';
-  if (b.认证报告) pdfs += '<a class="plink" href="' + b.认证报告 + '" target="_blank" onclick="event.stopPropagation()">✅ 认证报告</a>';
+  if (b.规格书) pdfs += '<a class="plink" href="' + b.规格书 + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">📄 规格书</a>';
+  if (b.认证报告) pdfs += '<a class="plink" href="' + b.认证报告 + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">✅ 认证报告</a>';
   return '<div class="pcard" onclick="showBatteryModal(' + idx + ')">' +
     '<div class="pphoto">' + photo + statusTag + '<div class="photo-hint">👆 ' + hint + '</div></div>' +
     '<div class="pbody">' +
@@ -1079,8 +1082,8 @@ function showBatteryModal(idx){
   '</div>';
   if (b.规格书 || b.认证报告) {
     side += '<div class="bm-pdfs">' +
-      (b.规格书 ? '<a href="' + b.规格书 + '" target="_blank">📄 下载规格书</a>' : '') +
-      (b.认证报告 ? '<a href="' + b.认证报告 + '" target="_blank">✅ 下载认证报告</a>' : '') +
+      (b.规格书 ? '<a href="' + b.规格书 + '" target="_blank" rel="noopener noreferrer">📄 下载规格书</a>' : '') +
+      (b.认证报告 ? '<a href="' + b.认证报告 + '" target="_blank" rel="noopener noreferrer">✅ 下载认证报告</a>' : '') +
     '</div>';
   }
   var looseR = results.filter(function(r){ return r.loose; });
